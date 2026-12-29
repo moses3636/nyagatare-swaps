@@ -18,12 +18,13 @@
     .tab.active { background: var(--accent); color: #052e16; }
     .card { background: var(--card); padding: 16px; border-radius: 12px; margin-bottom: 16px; }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
-    input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 1rem; }
+    input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 1rem; }
     .swap-dir { display: flex; gap: 8px; margin-top: 6px; }
     .dir-btn { flex: 1; padding: 12px; border-radius: 8px; border: 2px solid #334155; background: #0f172a; color: var(--text); font-weight: 700; cursor: pointer; }
     .dir-btn.selected { border-color: var(--accent); background: #14532d; color: #86efac; }
     .preview { width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px; margin-top: 10px; display: none; border: 1px solid #334155; }
     .btn-primary { width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--accent); color: #052e16; font-size: 1rem; font-weight: 700; margin-top: 18px; cursor: pointer; }
+    .btn-primary:active { transform: scale(0.98); }
     .btn-secondary { width: 100%; padding: 11px; border: 1px solid #334155; border-radius: 10px; background: transparent; color: var(--text); font-size: 0.9rem; font-weight: 600; margin-top: 10px; cursor: pointer; }
     .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     .stat-box { background: #0f172a; padding: 12px; border-radius: 8px; text-align: center; }
@@ -44,33 +45,31 @@
   </header>
 
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('report')">+ New Swap Report</button>
-    <button class="tab" onclick="switchTab('dashboard')">Station Logbook</button>
+    <button type="button" class="tab active" id="tabReport" onclick="switchTab('report')">+ New Swap Report</button>
+    <button type="button" class="tab" id="tabDashboard" onclick="switchTab('dashboard')">Station Logbook</button>
   </div>
 
-  <!-- TAB 1: EXECUTIVE SWAP LOGGER -->
   <div id="reportView" class="card">
     <label>Swap Direction</label>
     <div class="swap-dir">
-      <button type="button" class="dir-btn selected" onclick="setDirection('Unique ➔ Ibisongo', this)">Unique ➔ Ibisongo</button>
-      <button type="button" class="dir-btn" onclick="setDirection('Ibisongo ➔ Unique', this)">Ibisongo ➔ Unique</button>
+      <button type="button" class="dir-btn selected" onclick="setDirection('Unique to Ibisongo', this)">Unique ➔ Ibisongo</button>
+      <button type="button" class="dir-btn" onclick="setDirection('Ibisongo to Unique', this)">Ibisongo ➔ Unique</button>
     </div>
 
     <label for="execName">Swap Executive Name</label>
     <input type="text" id="execName" placeholder="Enter your name (saved automatically)" />
 
     <label for="plateOrId">Rider Plate or Battery ID (Optional)</label>
-    <input type="text" id="plateOrId" placeholder="e.g. RF 452B or Battery #..." />
+    <input type="text" id="plateOrId" placeholder="e.g. RN505H or Battery #..." />
 
     <label for="screenshotInput">Spiro App Screenshot Proof</label>
     <input type="file" id="screenshotInput" accept="image/*" />
     <img id="previewImg" class="preview" alt="Swap Screenshot Preview" />
 
-    <button class="btn-primary" onclick="saveSwapReport()">Save Swap to Station System</button>
-    <button class="btn-secondary" onclick="shareBackupWhatsApp()">Backup Share to WhatsApp (Optional)</button>
+    <button type="button" class="btn-primary" onclick="saveSwapReport()">Save Swap to Station System</button>
+    <button type="button" class="btn-secondary" onclick="shareBackupWhatsApp()">Backup Share to WhatsApp (Optional)</button>
   </div>
 
-  <!-- TAB 2: SUPERVISOR DASHBOARD -->
   <div id="dashboardView" class="card hidden">
     <div class="stat-grid">
       <div class="stat-box">
@@ -83,29 +82,29 @@
       </div>
     </div>
 
-    <button class="btn-primary" style="margin-top:0; margin-bottom:14px;" onclick="exportCSV()">Download Excel / CSV Report</button>
+    <button type="button" class="btn-primary" style="margin-top:0; margin-bottom:14px;" onclick="exportCSV()">Download Excel / CSV Report</button>
     <div id="logList"></div>
   </div>
 
   <script>
-    let currentDirection = 'Unique ➔ Ibisongo';
-    let currentImageBase64 = '';
-    let currentImageFile = null;
+    var currentDirection = 'Unique to Ibisongo';
+    var currentImageBase64 = '';
+    var currentImageFile = null;
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
 
-    window.addEventListener('DOMContentLoaded', async () => {
-      const savedName = localStorage.getItem('nyagatare_exec_name');
+    window.addEventListener('DOMContentLoaded', async function() {
+      var savedName = localStorage.getItem('nyagatare_exec_name');
       if (savedName) document.getElementById('execName').value = savedName;
 
-      const params = new URLSearchParams(window.location.search);
+      var params = new URLSearchParams(window.location.search);
       if (params.get('shared') === 'true') {
-        const cache = await caches.open('shared-media');
-        const res = await cache.match('/latest-screenshot');
+        var cache = await caches.open('shared-media');
+        var res = await cache.match('/latest-screenshot');
         if (res) {
-          const blob = await res.blob();
+          var blob = await res.blob();
           currentImageFile = new File([blob], 'spiro-swap.png', { type: blob.type || 'image/png' });
           loadPreviewFromBlob(blob);
           await cache.delete('/latest-screenshot');
@@ -116,22 +115,25 @@
 
     function setDirection(dir, btn) {
       currentDirection = dir;
-      document.querySelectorAll('.dir-btn').forEach(b => b.classList.remove('selected'));
+      var btns = document.querySelectorAll('.dir-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.remove('selected');
+      }
       btn.classList.add('selected');
     }
 
-    document.getElementById('screenshotInput').addEventListener('change', (e) => {
-      if (e.target.files[0]) {
+    document.getElementById('screenshotInput').addEventListener('change', function(e) {
+      if (e.target.files && e.target.files[0]) {
         currentImageFile = e.target.files[0];
         loadPreviewFromBlob(e.target.files[0]);
       }
     });
 
     function loadPreviewFromBlob(blob) {
-      const reader = new FileReader();
-      reader.onload = () => {
+      var reader = new FileReader();
+      reader.onload = function() {
         currentImageBase64 = reader.result;
-        const img = document.getElementById('previewImg');
+        var img = document.getElementById('previewImg');
         img.src = currentImageBase64;
         img.style.display = 'block';
       };
@@ -139,8 +141,8 @@
     }
 
     function saveSwapReport() {
-      const execName = document.getElementById('execName').value.trim();
-      const plateOrId = document.getElementById('plateOrId').value.trim() || 'N/A';
+      var execName = document.getElementById('execName').value.trim();
+      var plateOrId = document.getElementById('plateOrId').value.trim() || 'N/A';
 
       if (!execName) {
         alert('Please enter the Swap Executive name.');
@@ -148,8 +150,8 @@
       }
       localStorage.setItem('nyagatare_exec_name', execName);
 
-      const now = new Date();
-      const record = {
+      var now = new Date();
+      var record = {
         id: Date.now(),
         station: 'Nyagatare Megastation',
         direction: currentDirection,
@@ -160,7 +162,7 @@
         hasScreenshot: Boolean(currentImageBase64)
       };
 
-      const logs = JSON.parse(localStorage.getItem('nyagatare_logs') || '[]');
+      var logs = JSON.parse(localStorage.getItem('nyagatare_logs') || '[]');
       logs.unshift(record);
       localStorage.setItem('nyagatare_logs', JSON.stringify(logs));
 
@@ -170,39 +172,36 @@
       currentImageBase64 = '';
       currentImageFile = null;
 
-      alert(`Logged: ${record.direction} at ${record.time}`);
+      alert('Saved: ' + record.direction + ' by ' + record.executive + ' at ' + record.time);
       refreshUI();
     }
 
     async function shareBackupWhatsApp() {
-      const execName = document.getElementById('execName').value.trim() || 'Executive';
-      const plateOrId = document.getElementById('plateOrId').value.trim() || 'N/A';
-      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const text = `*NYAGATARE MEGASTATION SWAP*\n• Type: ${currentDirection}\n• Executive: ${execName}\n• Ref/Plate: ${plateOrId}\n• Time: ${now}`;
+      var execName = document.getElementById('execName').value.trim() || 'Executive';
+      var plateOrId = document.getElementById('plateOrId').value.trim() || 'N/A';
+      var now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      var text = '*NYAGATARE MEGASTATION SWAP*\n• Type: ' + currentDirection + '\n• Executive: ' + execName + '\n• Ref/Plate: ' + plateOrId + '\n• Time: ' + now;
 
       if (navigator.share) {
-        const shareData = { title: 'Nyagatare Swap', text };
+        var shareData = { title: 'Nyagatare Swap', text: text };
         if (currentImageFile && navigator.canShare && navigator.canShare({ files: [currentImageFile] })) {
           shareData.files = [currentImageFile];
         }
         await navigator.share(shareData);
       } else {
-        window.open(`https://wa.me{encodeURIComponent(text)}`, '_blank');
+        window.open('https://wa.me' + encodeURIComponent(text), '_blank');
       }
     }
 
     function refreshUI() {
-      const logs = JSON.parse(localStorage.getItem('nyagatare_logs') || '[]');
-      const today = new Date().toISOString().split('T')[0];
-      const todayLogs = logs.filter(l => l.date === today);
-      const uniqueToIbisongoToday = todayLogs.filter(l => l.direction === 'Unique ➔ Ibisongo').length;
+      var logs = JSON.parse(localStorage.getItem('nyagatare_logs') || '[]');
+      var today = new Date().toISOString().split('T')[0];
+      var todayLogs = logs.filter(function(l) { return l.date === today; });
+      var uniqueToIbisongoToday = todayLogs.filter(function(l) { return l.direction === 'Unique to Ibisongo'; }).length;
 
-      document.getElementById('todayCounter').textContent = `Today: ${todayLogs.length}`;
+      document.getElementById('todayCounter').textContent = 'Today: ' + todayLogs.length;
       document.getElementById('statUniqueToIbisongo').textContent = uniqueToIbisongoToday;
       document.getElementById('statTotalAll').textContent = logs.length;
 
-      const listEl = document.getElementById('logList');
-      listEl.innerHTML = logs.length === 0
-        ? '<p style="color:var(--muted);text-align:center;">No swaps logged yet.</p>'
-        : logs.map(l => `
-            <div class="log-item">
+      var listEl = document.getElementById('logList');
+      if (logs.length === 0) {
